@@ -117,7 +117,12 @@ function Stop-ChromiumProcesses {
     $processes = @(Get-Process -Name chrome, chromium, chromium-gost -ErrorAction SilentlyContinue)
     foreach ($process in $processes) {
         Write-Log "Завершение процесса $($process.ProcessName) (PID $($process.Id))"
-        Stop-Process -Id $process.Id -Force
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue  # дочерний процесс мог завершиться вместе с родителем
+    }
+    Start-Sleep -Seconds 2
+    # installer при живом chrome.exe кладёт new_chrome.exe и ждёт переименования, которого на TS может не быть
+    if (@(Get-Process -Name chrome, chromium, chromium-gost -ErrorAction SilentlyContinue).Count) {
+        throw 'Chromium не закрылся; обновление отложено до следующего запуска.'
     }
 }
 
