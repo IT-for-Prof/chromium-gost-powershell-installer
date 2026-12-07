@@ -12,7 +12,11 @@ param(
     [switch]$Force,
 
     [Parameter()]
-    [string]$LogPath
+    [string]$LogPath,
+
+    # Только обновить уже установленный Chromium-GOST: не ставить его и не регистрировать задачу (её ведёт GPO).
+    [Parameter()]
+    [switch]$UpdateOnly
 )
 
 Set-StrictMode -Version Latest
@@ -188,7 +192,11 @@ try {
     if ($Version -and $Sha256 -eq '') {
         throw 'При указании -Version необходимо указать -Sha256.'
     }
-    if (-not $WhatIfPreference) { Ensure-UpdateTask }
+    if ($UpdateOnly -and -not (Get-InstalledChromiumGostVersion)) {
+        Write-Log 'Chromium-GOST не установлен; с -UpdateOnly установка не выполняется.'
+        exit 0
+    }
+    if (-not $WhatIfPreference -and -not $UpdateOnly) { Ensure-UpdateTask }
 
     $release = Get-Release $requestedVersion
     $releaseVersion = Get-VersionText $release.tag_name
